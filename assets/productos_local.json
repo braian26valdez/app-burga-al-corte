@@ -1,0 +1,191 @@
+[
+  {
+    "id_producto": "1",
+    "nombre": "Smash",
+    "descripcion": "Medallón simple, cheddar + papas fritas",
+    "precio": 10000,
+    "categoria": "burger",
+    "activo": true,
+    "doc_id": "1"
+  },
+  {
+    "id_producto": "2",
+    "nombre": "Crypton",
+    "descripcion": "simple medallón, cebolla caramelizada y queso roquefort + papas fritas",
+    "precio": 10000,
+    "categoria": "burger",
+    "activo": true,
+    "doc_id": "2"
+  },
+  {
+    "id_producto": "3",
+    "nombre": "Wave",
+    "descripcion": "simple medallón, queso provolone y mayocriolla + papas fritas",
+    "precio": 10000,
+    "categoria": "burger",
+    "activo": true,
+    "doc_id": "3"
+  },
+  {
+    "id_producto": "4",
+    "nombre": "Ax100",
+    "descripcion": "Doble medallón, doble cheddar y doble bacon + papas fritas",
+    "precio": 12500,
+    "categoria": "burger",
+    "activo": true,
+    "doc_id": "4"
+  },
+  {
+    "id_producto": "5",
+    "nombre": "Ybr",
+    "descripcion": "doble medallón, doble cheddar, cebolla caramelizada y salsa barbacoa + papas fritas",
+    "precio": 13500,
+    "categoria": "burger",
+    "activo": true,
+    "doc_id": "5"
+  },
+  {
+    "id_producto": "6",
+    "nombre": "Tornado 293",
+    "descripcion": "doble medallón, doble cheddar, morrón asado y salsa protork + papas fritas",
+    "precio": 13000,
+    "categoria": "burger",
+    "activo": true,
+    "doc_id": "6"
+  },
+  {
+    "id_producto": "7",
+    "nombre": "Fan",
+    "descripcion": "triple medallón, triple cheddar, triple bacon y salsa butaquera + papas fritas",
+    "precio": 16500,
+    "categoria": "extra",
+    "activo": true,
+    "doc_id": "7"
+  },
+  {
+    "id_producto": "8",
+    "nombre": "AX115",
+    "descripcion": "5 medallon, 5 cheddar, 5 bacon y salsa butaquera + papas fritas",
+    "precio": 21000,
+    "categoria": "burger",
+    "activo": true,
+    "doc_id": "8"
+  },
+  {
+    "id_producto": "9",
+    "nombre": "Promo Smash",
+    "descripcion": "Smash x3 + 3 papas fritas + 3 bebidas",
+    "precio": 27000,
+    "categoria": "promo",
+    "activo": true,
+    "doc_id": "9"
+  },
+  {
+    "id_producto": "10",
+    "nombre": "Promo Crypton",
+    "descripcion": "crypton x3 + 3 papas fritas + 3 bebidas",
+    "precio": 27000,
+    "categoria": "promo",
+    "activo": true,
+    "doc_id": "10"
+  },
+  {
+    "id_producto": "11",
+    "nombre": "Promo Wave",
+    "descripcion": "Wave x3 + 3 papas fritas + 3 bebidas",
+    "precio": 27000,
+    "categoria": "promo",
+    "activo": true,
+    "doc_id": "11"
+  },
+  {
+    "id_producto": "12",
+    "nombre": "promo ax100",
+    "descripcion": "2 ax100 + combo de papas fritas con cheddar y bacon + 2 bebidas",
+    "precio": 30000,
+    "categoria": "promo",
+    "activo": true,
+    "doc_id": "12"
+  },
+  {
+    "id_producto": "13",
+    "nombre": "promo variant",
+    "descripcion": "crypton + 1 tornado 293 + 1 fan + papas fritas con cheddar y bacon + 3 bebidas",
+    "precio": 36000,
+    "categoria": "promo",
+    "activo": true,
+    "doc_id": "13"
+  },
+  {
+    "id_producto": "14",
+    "nombre": "Pepsi",
+    "descripcion": "Gaseosa Pepsi 500ml",
+    "precio": 2500,
+    "categoria": "bebida",
+    "activo": true,
+    "doc_id": "14"
+  },
+  {
+    "id_producto": "15",
+    "nombre": "Seven Up",
+    "descripcion": "Gaseosa Seven Up 500ml",
+    "precio": 2500,
+    "categoria": "bebida",
+    "activo": true,
+    "doc_id": "15"
+  },
+  {
+    "id_producto": "16",
+    "nombre": "cerveza",
+    "descripcion": "cerveza",
+    "precio": 2500,
+    "categoria": "bebidas",
+    "activo": true,
+    "doc_id": "16"
+  },
+  {
+    "id_producto": "17",
+    "nombre": "promo ybr",
+    "descripcion": "2 ybr + combo de papas fritas con cheddar y bacon + 2 bebidas",
+    "precio": 33000,
+    "categoria": "promo",
+    "activo": true,
+    "doc_id": "17"
+  },
+  {
+    "id_producto": "18",
+    "nombre": "promo fan",
+    "descripcion": "2 fan + combo de papas fritas con cheddar y bacon + 2 bebidas",
+    "precio": 38000,
+    "categoria": "promo",
+    "activo": true,
+    "doc_id": "18"
+  },
+  {
+    "id_producto": "19",
+    "nombre": "Aros de cebolla",
+    "descripcion": "Aros de cebolla + papas fritas + alioli",
+    "precio": 5000,
+    "categoria": "extra",
+    "activo": true,
+    "doc_id": "19"
+  },
+  {
+    "id_producto": "20",
+    "nombre": "Bastones de mozzarella",
+    "descripcion": "Bastones de mozzarella + papas fritas + alioli",
+    "precio": 7500,
+    "categoria": "extra",
+    "activo": true,
+    "doc_id": "20"
+  },
+  {
+    "id_producto": "21",
+    "nombre": "flan",
+    "descripcion": "Flan casero",
+    "precio": 5000,
+    "categoria": "extra",
+    "activo": true,
+    "doc_id": "21"
+  }
+]

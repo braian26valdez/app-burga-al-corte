@@ -1,0 +1,649 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/order.dart' as order_model;
+import '../services/firebase_service.dart';
+import '../services/cart_provider.dart';
+
+class RegistroVentasScreen extends StatefulWidget {
+  const RegistroVentasScreen({super.key});
+
+  @override
+  State<RegistroVentasScreen> createState() => _RegistroVentasScreenState();
+}
+
+class _RegistroVentasScreenState extends State<RegistroVentasScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nombreController = TextEditingController();
+  final _telefonoController = TextEditingController();
+  final _direccionController = TextEditingController();
+  String _metodoPago = 'Efectivo';
+  final FirebaseService _firebaseService = FirebaseService();
+  DateTime _selectedDate = DateTime.now();
+  bool _showingHistorial = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final cartProvider = Provider.of<CartProvider>(context);
+    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_showingHistorial ? '📅 Historial de Ventas' : '📋 Registro de Ventas'),
+        actions: [
+          if (_showingHistorial)
+            IconButton(
+              icon: const Icon(Icons.calendar_today),
+              onPressed: _selectDate,
+              tooltip: 'Seleccionar fecha',
+            ),
+          IconButton(
+            icon: Icon(_showingHistorial ? Icons.edit_note : Icons.history),
+            onPressed: () {
+              setState(() {
+                _showingHistorial = !_showingHistorial;
+              });
+            },
+            tooltip: _showingHistorial ? 'Nueva venta' : 'Ver historial',
+          ),
+        ],
+      ),
+      body: _showingHistorial ? _buildHistorialView() : _buildRegistroView(cartProvider, currencyFormat),
+    );
+  }
+
+  Widget _buildHistorialView() {
+    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    
+    return Column(
+      children: [
+        // Selector de fecha
+        Container(
+          padding: const EdgeInsets.all(16),
+          color: Colors.blue.shade50,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                DateFormat('EEEE, d MMMM yyyy', 'es').format(_selectedDate),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.chevron_left),
+                    onPressed: () {
+                      setState(() {
+                        _selectedDate = _selectedDate.subtract(const Duration(days: 1));
+                      });
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.today),
+                    onPressed: () {
+                      setState(() {
+                        _selectedDate = DateTime.now();
+                      });
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.chevron_right),
+                    onPressed: () {
+                      setState(() {
+                        _selectedDate = _selectedDate.add(const Duration(days: 1));
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        
+        // Lista de pedidos
+        Expanded(
+          child: StreamBuilder<QuerySnapshot>(
+            stream: _getPedidosPorFecha(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (snapshot.hasError) {
+                return Center(child: Text('Error: ${snapshot.error}'));
+              }
+
+              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                return const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.receipt_long, size: 80, color: Colors.grey),
+                      SizedBox(height: 16),
+                      Text('No hay pedidos en esta fecha', style: TextStyle(fontSize: 16, color: Colors.grey)),
+                    ],
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.all(8),
+                itemCount: snapshot.data!.docs.length,
+                itemBuilder: (context, index) {
+                  final doc = snapshot.data!.docs[index];
+                  final data = doc.data() as Map<String, dynamic>;
+                  final fecha = DateTime.parse(data['fecha']);
+                  final total = (data['total'] ?? 0).toDouble();
+                  final nombreCliente = data['nombre_cliente'] ?? 'Sin nombre';
+                  final metodoPago = data['metodo_pago'] ?? 'Efectivo';
+                  final estado = data['estado'] ?? 'pendiente';
+
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: estado == 'cancelado' ? Colors.red : Colors.green,
+                        child: Icon(
+                          estado == 'cancelado' ? Icons.cancel : Icons.check_circle,
+                          color: Colors.white,
+                        ),
+                      ),
+                      title: Text(
+                        nombreCliente,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          decoration: estado == 'cancelado' ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${DateFormat('HH:mm').format(fecha)} - $metodoPago',
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            currencyFormat.format(total),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: estado == 'cancelado' ? Colors.grey : Colors.green,
+                            ),
+                          ),
+                          if (estado != 'cancelado')
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () => _confirmarEliminarPedido(doc.id, nombreCliente),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Stream<QuerySnapshot> _getPedidosPorFecha() {
+    final startOfDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+
+    return FirebaseFirestore.instance
+        .collection('pedidos')
+        .where('fecha',
+            isGreaterThanOrEqualTo: startOfDay.toIso8601String(),
+            isLessThan: endOfDay.toIso8601String())
+        .orderBy('fecha', descending: true)
+        .snapshots();
+  }
+
+  Future<void> _selectDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      locale: const Locale('es', 'ES'),
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
+      });
+    }
+  }
+
+  Future<void> _confirmarEliminarPedido(String pedidoId, String nombreCliente) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning, color: Colors.orange),
+            SizedBox(width: 8),
+            Text('Eliminar Pedido'),
+          ],
+        ),
+        content: Text('¿Estás seguro de eliminar el pedido de $nombreCliente?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('CANCELAR'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('ELIMINAR'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('pedidos')
+            .doc(pedidoId)
+            .update({'estado': 'cancelado'});
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('✅ Pedido eliminado correctamente'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al eliminar: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Widget _buildRegistroView(CartProvider cartProvider, NumberFormat currencyFormat) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+              // Sección: Datos del Cliente
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.person, color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Datos del Cliente',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      
+                      // Nombre
+                      TextFormField(
+                        controller: _nombreController,
+                        decoration: InputDecoration(
+                          labelText: 'Nombre Completo *',
+                          prefixIcon: const Icon(Icons.badge),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Ingresa el nombre del cliente';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      
+                      // Teléfono
+                      TextFormField(
+                        controller: _telefonoController,
+                        decoration: InputDecoration(
+                          labelText: 'Teléfono *',
+                          prefixIcon: const Icon(Icons.phone),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        keyboardType: TextInputType.phone,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Ingresa el teléfono';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      
+                      // Dirección
+                      TextFormField(
+                        controller: _direccionController,
+                        decoration: InputDecoration(
+                          labelText: 'Dirección de Entrega *',
+                          prefixIcon: const Icon(Icons.location_on),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        maxLines: 2,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Ingresa la dirección';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // Sección: Método de Pago
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.payment, color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Método de Pago',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      
+                      // Radio buttons para método de pago
+                      RadioListTile<String>(
+                        title: const Row(
+                          children: [
+                            Icon(Icons.money, color: Colors.green),
+                            SizedBox(width: 8),
+                            Text('Efectivo'),
+                          ],
+                        ),
+                        value: 'Efectivo',
+                        groupValue: _metodoPago,
+                        onChanged: (value) {
+                          setState(() {
+                            _metodoPago = value!;
+                          });
+                        },
+                      ),
+                      RadioListTile<String>(
+                        title: const Row(
+                          children: [
+                            Icon(Icons.qr_code, color: Colors.blue),
+                            SizedBox(width: 8),
+                            Text('Mercado Pago'),
+                          ],
+                        ),
+                        value: 'Mercado Pago',
+                        groupValue: _metodoPago,
+                        onChanged: (value) {
+                          setState(() {
+                            _metodoPago = value!;
+                          });
+                        },
+                      ),
+                      RadioListTile<String>(
+                        title: const Row(
+                          children: [
+                            Icon(Icons.account_balance, color: Colors.orange),
+                            SizedBox(width: 8),
+                            Text('Transferencia'),
+                          ],
+                        ),
+                        value: 'Transferencia',
+                        groupValue: _metodoPago,
+                        onChanged: (value) {
+                          setState(() {
+                            _metodoPago = value!;
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // Sección: Resumen del Pedido
+              Card(
+                color: Colors.orange[50],
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.shopping_bag, color: Colors.orange),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Resumen del Pedido',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      
+                      if (cartProvider.itemCount == 0)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text(
+                              'No hay productos en el carrito',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ),
+                        )
+                      else
+                        ...cartProvider.items.values.map((item) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${item.quantity}x ${item.product.nombre}',
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                  ),
+                                  Text(
+                                    currencyFormat.format(item.subtotal),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )),
+                      const Divider(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'TOTAL:',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            currencyFormat.format(cartProvider.totalAmount),
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SizedBox(height: 24),
+              
+              // Botón Registrar Venta
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton.icon(
+                  onPressed: cartProvider.itemCount == 0
+                      ? null
+                      : () => _registrarVenta(cartProvider),
+                  icon: const Icon(Icons.check_circle, size: 28),
+                  label: const Text(
+                    'REGISTRAR VENTA',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _registrarVenta(CartProvider cartProvider) async {
+    if (!_formKey.currentState!.validate()) return;
+
+    try {
+      // Crear el pedido con datos del cliente
+      final orderItems = cartProvider.items.values
+          .map((cartItem) => order_model.OrderItem(
+                productoId: cartItem.product.id,
+                productoNombre: cartItem.product.nombre,
+                cantidad: cartItem.quantity,
+                precioUnitario: cartItem.product.precio,
+              ))
+          .toList();
+
+      final order = order_model.Order(
+        fecha: DateTime.now(),
+        usuario: cartProvider.currentUser,
+        detalles: orderItems,
+        total: cartProvider.totalAmount,
+        estado: 'pendiente',
+        nombreCliente: _nombreController.text,
+        telefono: _telefonoController.text,
+        direccion: _direccionController.text,
+        metodoPago: _metodoPago,
+      );
+
+      // Guardar en Firebase
+      final orderId = await _firebaseService.createOrder(order);
+
+      // Limpiar formulario y carrito
+      _nombreController.clear();
+      _telefonoController.clear();
+      _direccionController.clear();
+      setState(() {
+        _metodoPago = 'Efectivo';
+      });
+      cartProvider.clear();
+
+      if (!mounted) return;
+
+      // Mostrar confirmación
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          icon: const Icon(
+            Icons.check_circle,
+            color: Colors.green,
+            size: 60,
+          ),
+          title: const Text('¡Venta Registrada!'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Pedido #${orderId.substring(0, 8)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text('Cliente: ${_nombreController.text}'),
+              Text('Pago: $_metodoPago'),
+              Text('Total: \$${cartProvider.totalAmount.toStringAsFixed(2)}'),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('ACEPTAR'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al registrar venta: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _telefonoController.dispose();
+    _direccionController.dispose();
+    super.dispose();
+  }
+}

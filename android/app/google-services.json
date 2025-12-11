@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "297665758581",
+    "firebase_url": "https://la-burga-al-corte-default-rtdb.firebaseio.com",
+    "project_id": "la-burga-al-corte",
+    "storage_bucket": "la-burga-al-corte.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:297665758581:android:1f8e5faa8fb90275503f3c",
+        "android_client_info": {
+          "package_name": "com.burgaalcorte.flutter_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDy1Yr36NaEcp2IPbPM28pMjx9iv1y3mmw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
