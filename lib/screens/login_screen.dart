@@ -60,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('❌ Usuario o contraseña incorrectos'),
-          backgroundColor: Colors.red,
+          backgroundColor: Color.fromARGB(255, 233, 44, 30),
         ),
       );
     }
@@ -74,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Colors.orange.shade800, Colors.red.shade600],
+            colors: [const Color.fromARGB(233, 239, 108, 0), Colors.red.shade600],
           ),
         ),
         child: SafeArea(
@@ -105,7 +105,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.2),
+                                color: Color.fromARGB(
+                                  (0.2 * 255).toInt(),
+                                  (Colors.black.r * 255.0).round().clamp(0, 255),
+                                  (Colors.black.g * 255.0).round().clamp(0, 255),
+                                  (Colors.black.b * 255.0).round().clamp(0, 255),
+                                ),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4),
                               ),

@@ -187,5 +187,41 @@
     "categoria": "extra",
     "activo": true,
     "doc_id": "21"
+  },
+  {
+    "imagen": "",
+    "id_producto": "22",
+    "precio": 4000,
+    "categoria": "extra",
+    "descripcion": "porcion de papas fritas",
+    "activo": true,
+    "zona_horaria": "America/Argentina/Buenos_Aires",
+    "fecha_actualizacion": "2025-12-10T20:49:15.709000+00:00",
+    "nombre": "papas fritas",
+    "doc_id": "22"
+  },
+  {
+    "nombre": "cheddar",
+    "id_producto": "23",
+    "precio": 3000,
+    "descripcion": "cheddar",
+    "categoria": "adicional",
+    "activo": true,
+    "zona_horaria": "America/Argentina/Buenos_Aires",
+    "fecha_actualizacion": "2025-12-10T20:56:35.276000+00:00",
+    "imagen": "",
+    "doc_id": "23"
+  },
+  {
+    "imagen": "",
+    "id_producto": "24",
+    "precio": 3000,
+    "descripcion": "bacon",
+    "categoria": "adicional",
+    "activo": true,
+    "zona_horaria": "America/Argentina/Buenos_Aires",
+    "fecha_actualizacion": "2025-12-10T21:00:46.275000+00:00",
+    "nombre": "bacon",
+    "doc_id": "24"
   }
 ]

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/product.dart';
-import '../services/firebase_service.dart';
 import '../services/local_products_service.dart';
 import '../services/auto_cierre_service.dart';
 import '../services/cart_provider.dart';
 import 'cart_screen.dart';
-import 'sales_screen.dart';
 import 'login_screen.dart';
 import 'registro_ventas_screen.dart';
 import 'cierres_screen.dart';
@@ -29,7 +27,10 @@ class MenuScreen extends StatefulWidget {
 
 class _MenuScreenState extends State<MenuScreen> {
   final LocalProductsService _localProductsService = LocalProductsService();
-  late FirebaseService _firebaseService;
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _gridKey = GlobalKey();
+  double _lastScrollOffset = 0.0;
+  late Future<List<Product>> _productsFuture;
   int _selectedIndex = 0;
   late bool _currentDB; // true = Principal, false = Respaldo
 
@@ -37,23 +38,24 @@ class _MenuScreenState extends State<MenuScreen> {
   void initState() {
     super.initState();
     _currentDB = widget.usePrincipalDB;
-    _firebaseService = FirebaseService(usePrincipalDB: _currentDB);
-    
     // Iniciar servicio de cierre automático
     AutoCierreService().iniciar(widget.username);
+    // Guardar el Future de productos para que el FutureBuilder no se reconstruya
+    _productsFuture = _localProductsService.loadProducts();
   }
 
   @override
   void dispose() {
     // Detener servicio de cierre automático
     AutoCierreService().detener();
+    _scrollController.dispose();
     super.dispose();
   }
 
   // Método para cambiar de base de datos
   void _switchDatabase() {
     setState(() {
-      _firebaseService = FirebaseService(usePrincipalDB: _currentDB);
+      // Aquí podrías agregar lógica si necesitas cambiar algo más al cambiar de BD
     });
   }
 
@@ -69,6 +71,7 @@ class _MenuScreenState extends State<MenuScreen> {
     ];
 
     return Scaffold(
+      backgroundColor: const Color.fromARGB(255, 35, 109, 161), // Azul clarito
       appBar: AppBar(
         title: Row(
           children: [
@@ -235,7 +238,7 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget _buildProductsView() {
     // Cargar productos desde JSON local en lugar de Firebase para ahorrar cuota
     return FutureBuilder<List<Product>>(
-      future: _localProductsService.loadProducts(),
+      future: _productsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -248,7 +251,7 @@ class _MenuScreenState extends State<MenuScreen> {
               children: [
                 const Icon(Icons.error_outline, size: 60, color: Colors.red),
                 const SizedBox(height: 16),
-                Text('Error: ${snapshot.error}'),
+                Text('Error: [200msnapshot.error[0m'),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () {
@@ -274,104 +277,90 @@ class _MenuScreenState extends State<MenuScreen> {
           );
         }
 
-        final products = snapshot.data!;
+        // Filtrar productos para ocultar 'cheddar' y 'bacon'
+        final products = snapshot.data!
+            .where((p) => p.nombre.toLowerCase() != 'cheddar' && p.nombre.toLowerCase() != 'bacon')
+            .toList();
 
         return GridView.builder(
-          padding: const EdgeInsets.all(8),
+          key: _gridKey, // clave estable
+          controller: _scrollController,
+          padding: const EdgeInsets.all(16),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
-            childAspectRatio: 1.7, // Más ancho que alto, tarjetas más bajas
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
+            childAspectRatio: 0.7,
+            crossAxisSpacing: 20,
+            mainAxisSpacing: 20,
           ),
           itemCount: products.length,
           itemBuilder: (context, index) {
             final product = products[index];
             return Card(
-              elevation: 3,
+              elevation: 6,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: InkWell(
-                onTap: () {
+                onTap: () async {
+                  // Guardar la posición actual antes de actualizar el carrito
+                  _lastScrollOffset = _scrollController.hasClients ? _scrollController.offset : 0.0;
                   Provider.of<CartProvider>(context, listen: false)
                       .addItem(product);
-                  
+                  // Restaurar la posición después de un frame
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (_scrollController.hasClients) {
+                      _scrollController.jumpTo(_lastScrollOffset);
+                    }
+                  });
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('${product.nombre} agregado'),
+                          content: Text('${product.nombre} agregado al carrito'),
                       duration: const Duration(milliseconds: 800),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
                 },
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(18),
                 child: Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Icono del producto
-                      Container(
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Colors.orange.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.fastfood,
-                          size: 32,
-                          color: Colors.orange,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.fastfood, size: 32, color: Colors.orange),
+                          const SizedBox(width: 8),
+                          Icon(Icons.local_drink, size: 28, color: Colors.blueAccent),
+                        ],
                       ),
-                      
-                      // Nombre del producto
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            product.nombre,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                      const SizedBox(height: 8),
+                      Text(
+                        product.nombre,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: product.nombre.length > 18 ? 13 : 16,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      
-                      // Precio
+                      const SizedBox(height: 10),
                       Container(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
                           color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '\$${product.precio.toStringAsFixed(0)}',
+                          product.precio.toStringAsFixed(2),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
                             color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
                           ),
-                        ),
-                      ),
-                      
-                      // Botón agregar
-                      const SizedBox(height: 4),
-                      Container(
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: Colors.orange,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Icon(
-                          Icons.add_shopping_cart,
-                          color: Colors.white,
-                          size: 18,
                         ),
                       ),
                     ],

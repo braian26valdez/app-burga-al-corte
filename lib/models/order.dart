@@ -37,7 +37,7 @@ class Order {
   final String? id;
   final DateTime fecha;
   final String usuario;
-  final List<OrderItem> detalles;
+  final List<OrderItem> items;
   final double total;
   final String estado;
   final String? nombreCliente;
@@ -49,7 +49,7 @@ class Order {
     this.id,
     required this.fecha,
     required this.usuario,
-    required this.detalles,
+    required this.items,
     required this.total,
     this.estado = 'pendiente',
     this.nombreCliente,
@@ -63,7 +63,7 @@ class Order {
       id: id,
       fecha: DateTime.parse(data['fecha']),
       usuario: data['usuario'] ?? '',
-      detalles: (data['detalles'] as List?)
+      items: (data['items'] as List?)
               ?.map((item) => OrderItem.fromFirestore(item))
               .toList() ??
           [],
@@ -80,7 +80,7 @@ class Order {
     return {
       'fecha': fecha.toIso8601String(),
       'usuario': usuario,
-      'detalles': detalles.map((item) => item.toMap()).toList(),
+      'items': items.map((item) => item.toMap()).toList(),
       'total': total,
       'estado': estado,
       'nombre_cliente': nombreCliente,

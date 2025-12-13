@@ -9,10 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  
+  firebase_auth: ^6.1.2
+  cloud_firestore: ^6.1.0
   # Firebase
   firebase_core: ^4.2.1
-  cloud_firestore: ^6.1.0
   
   # UI
   cupertino_icons: ^1.0.8

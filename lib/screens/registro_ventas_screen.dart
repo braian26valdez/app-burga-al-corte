@@ -139,8 +139,9 @@ class _RegistroVentasScreenState extends State<RegistroVentasScreen> {
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
-              headingRowColor: MaterialStateProperty.all(Colors.orange.shade100),
-              dataRowHeight: 60,
+              headingRowColor: WidgetStateProperty.all(Colors.orange.shade100),
+              dataRowMinHeight: 60,
+              dataRowMaxHeight: 60,
               columns: const [
                 DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.bold))),
                 DataColumn(label: Text('Cliente', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -173,24 +174,16 @@ class _RegistroVentasScreenState extends State<RegistroVentasScreen> {
     final estado = data['estado'] ?? 'pendiente';
 
     // COPILOT-CHANGE: registro - Detectar origen (app, web, local)
-    String origen = 'local';
     Color colorTexto = Colors.black;
     String iconoOrigen = '🏪 LOCAL';
-    
     final origenData = (data['origen'] ?? '').toString().toLowerCase().trim();
-    
     if (origenData == 'app') {
-      // COPILOT-CHANGE: registro - Origen APP con bola verde
-      origen = 'app';
       colorTexto = Colors.green.shade700;
       iconoOrigen = '🟢 APP';
     } else if (origenData.contains('web') || origenData.contains('online')) {
-      // COPILOT-CHANGE: registro - Origen WEB con bola azul
-      origen = 'web';
       colorTexto = Colors.blue.shade700;
       iconoOrigen = '🔵 WEB';
     } else if (data['cliente_email'] != null && data['cliente_email'].toString().isNotEmpty) {
-      origen = 'web';
       colorTexto = Colors.blue.shade700;
       iconoOrigen = '🔵 WEB';
     }

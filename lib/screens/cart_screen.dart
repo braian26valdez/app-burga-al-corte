@@ -152,7 +152,12 @@ class _CartScreenState extends State<CartScreen> {
                     color: Colors.white,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.grey.withOpacity(0.3),
+                        color: Color.fromARGB(
+                          (0.3 * 255).toInt(),
+                          (Colors.grey.r * 255.0).round().clamp(0, 255),
+                          (Colors.grey.g * 255.0).round().clamp(0, 255),
+                          (Colors.grey.b * 255.0).round().clamp(0, 255),
+                        ),
                         blurRadius: 10,
                         offset: const Offset(0, -3),
                       ),
@@ -288,11 +293,11 @@ class _CartScreenState extends State<CartScreen> {
       final order = Order(
         fecha: DateTime.now(),
         usuario: cartProvider.currentUser,
-        detalles: orderItems,
+        items: orderItems,
         total: cartProvider.totalAmount,
         estado: 'pendiente',
         nombreCliente: clientData['nombre'],
-        telefono: clientData['telefono'],
+        // Teléfono eliminado
         direccion: clientData['direccion'],
         metodoPago: clientData['metodoPago'],
       );
@@ -328,7 +333,7 @@ class _CartScreenState extends State<CartScreen> {
               ),
               const SizedBox(height: 8),
               Text('Cliente: ${clientData['nombre']}'),
-              Text('Teléfono: ${clientData['telefono']}'),
+              // Teléfono eliminado
               Text('Dirección: ${clientData['direccion']}'),
               Text('Pago: ${clientData['metodoPago']}'),
             ],
@@ -398,14 +403,12 @@ class _ClientDataDialog extends StatefulWidget {
 class _ClientDataDialogState extends State<_ClientDataDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
-  final _telefonoController = TextEditingController();
   final _direccionController = TextEditingController();
   String _metodoPago = 'Efectivo';
 
   @override
   void dispose() {
     _nombreController.dispose();
-    _telefonoController.dispose();
     _direccionController.dispose();
     super.dispose();
   }
@@ -436,22 +439,6 @@ class _ClientDataDialogState extends State<_ClientDataDialog> {
               ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: _telefonoController,
-                decoration: const InputDecoration(
-                  labelText: 'Teléfono',
-                  hintText: 'Número de teléfono',
-                  prefixIcon: Icon(Icons.phone),
-                ),
-                keyboardType: TextInputType.phone,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'El teléfono es requerido';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
                 controller: _direccionController,
                 decoration: const InputDecoration(
                   labelText: 'Dirección',
@@ -471,23 +458,11 @@ class _ClientDataDialogState extends State<_ClientDataDialog> {
                 'Método de Pago',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              RadioListTile<String>(
-                title: const Text('Efectivo'),
-                value: 'Efectivo',
-                groupValue: _metodoPago,
+              _MetodoPagoSelector(
+                metodoPago: _metodoPago,
                 onChanged: (value) {
                   setState(() {
-                    _metodoPago = value!;
-                  });
-                },
-              ),
-              RadioListTile<String>(
-                title: const Text('Mercado Pago'),
-                value: 'Mercado Pago',
-                groupValue: _metodoPago,
-                onChanged: (value) {
-                  setState(() {
-                    _metodoPago = value!;
+                    _metodoPago = value;
                   });
                 },
               ),
@@ -505,7 +480,6 @@ class _ClientDataDialogState extends State<_ClientDataDialog> {
             if (_formKey.currentState!.validate()) {
               Navigator.of(context).pop({
                 'nombre': _nombreController.text.trim(),
-                'telefono': _telefonoController.text.trim(),
                 'direccion': _direccionController.text.trim(),
                 'metodoPago': _metodoPago,
               });
@@ -517,6 +491,34 @@ class _ClientDataDialogState extends State<_ClientDataDialog> {
           ),
           child: const Text('CONFIRMAR'),
         ),
+      ],
+    );
+  }
+}
+
+// Widget personalizado para seleccionar método de pago sin usar groupValue deprecado
+class _MetodoPagoSelector extends StatelessWidget {
+  final String metodoPago;
+  final ValueChanged<String> onChanged;
+  const _MetodoPagoSelector({required this.metodoPago, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget customRadio(String value, String label) {
+      final bool selected = metodoPago == value;
+      return ListTile(
+        leading: Icon(
+          selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+          color: selected ? Theme.of(context).colorScheme.primary : Colors.grey,
+        ),
+        title: Text(label),
+        onTap: () => onChanged(value),
+      );
+    }
+    return Column(
+      children: [
+        customRadio('Efectivo', 'Efectivo'),
+        customRadio('Mercado Pago', 'Mercado Pago'),
       ],
     );
   }

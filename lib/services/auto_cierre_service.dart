@@ -9,11 +9,10 @@ class AutoCierreService {
   AutoCierreService._internal();
 
   Timer? _timer;
-  String? _currentUser;
 
   /// Iniciar el servicio de cierre automático
   void iniciar(String usuario) {
-    _currentUser = usuario;
+    // _currentUser eliminado porque no se utiliza
     
     // Cancelar timer anterior si existe
     _timer?.cancel();

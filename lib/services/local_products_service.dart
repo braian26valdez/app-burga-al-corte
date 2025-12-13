@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import '../models/product.dart';
 
 class LocalProductsService {
@@ -34,7 +35,7 @@ class LocalProductsService {
 
       return _cachedProducts!;
     } catch (e) {
-      print('Error cargando productos locales: $e');
+      debugPrint('Error cargando productos locales: $e');
       return [];
     }
   }

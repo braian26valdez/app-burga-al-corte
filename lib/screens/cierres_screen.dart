@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class CierresScreen extends StatefulWidget {
   const CierresScreen({super.key});
@@ -318,7 +319,7 @@ class _CierresScreenState extends State<CierresScreen> {
         'mercado_pago': totalMercadoPago,
         'transferencia': totalTransferencia,
         'cantidad_pedidos': pedidos.docs.length,
-        'usuario': 'Usuario', // TODO: Obtener usuario actual
+        'usuario': FirebaseAuth.instance.currentUser?.displayName ?? FirebaseAuth.instance.currentUser?.email ?? 'Desconocido',
         'tipo': 'manual',
         'created_at': FieldValue.serverTimestamp(),
       });

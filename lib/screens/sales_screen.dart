@@ -32,7 +32,12 @@ class _SalesScreenState extends State<SalesScreen> {
                 gradient: LinearGradient(
                   colors: [
                     Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.primary.withOpacity(0.7),
+                    Color.fromARGB(
+                      (0.7 * 255).toInt(),
+                      (Theme.of(context).colorScheme.primary.r * 255.0).round().clamp(0, 255),
+                      (Theme.of(context).colorScheme.primary.g * 255.0).round().clamp(0, 255),
+                      (Theme.of(context).colorScheme.primary.b * 255.0).round().clamp(0, 255),
+                    ),
                   ],
                 ),
               ),
